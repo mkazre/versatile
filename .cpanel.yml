@@ -1,0 +1,23 @@
+# cPanel Git™ Version Control deployment for the Versatile Products store.
+# Runs when you click "Deploy HEAD Commit" in cPanel › Git Version Control.
+#
+# Edit the three paths below if your cPanel username / PHP version differ:
+#   APP     = where the live app lives (OUTSIDE public_html)
+#   PHP     = cPanel's PHP 8.2+ binary (EasyApache: /opt/cpanel/ea-php82/root/usr/bin/php)
+#   COMPOSER= cPanel's bundled composer
+#
+# Never overwritten by a deploy: .env, writable/ (sessions, logs, cache) and public/uploads/
+# (product photos & SDS PDFs uploaded in the admin panel).
+---
+deployment:
+  tasks:
+    - export APP=$HOME/versatile
+    - export PHP=/opt/cpanel/ea-php82/root/usr/bin/php
+    - export COMPOSER=/opt/cpanel/composer/bin/composer
+    - mkdir -p $APP
+    - /usr/bin/rsync -a --delete --exclude='.git' --exclude='.cpanel.yml' --exclude='.env' --exclude='writable/' --exclude='public/uploads/' --exclude='vendor/' --exclude='tests/' ./ $APP/
+    - mkdir -p $APP/writable/cache $APP/writable/logs $APP/writable/session $APP/writable/uploads $APP/writable/debugbar $APP/public/uploads/products $APP/public/uploads/sds
+    - chmod -R 775 $APP/writable $APP/public/uploads
+    - cd $APP && $PHP $COMPOSER install --no-dev --optimize-autoloader --no-interaction
+    - cd $APP && $PHP spark migrate --all
+    - cd $APP && $PHP spark cache:clear
